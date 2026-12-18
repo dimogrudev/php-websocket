@@ -581,6 +581,15 @@ class ServerTest extends TestCase
         $this->assertEquals($expectedCloseFrame, $serverResponseFrame);
     }
 
+    public function testGetSocketNameReturnsNullForNonSocketStream(): void
+    {
+        $stream = fopen('php://memory', 'r+');
+        $this->assertIsResource($stream);
+
+        $this->assertNull($this->server->getSocketName($stream));
+        fclose($stream);
+    }
+
     public function testUnexpectedClientDisconnection(): void
     {
         $isDisconnectionCallbackTriggered = false;

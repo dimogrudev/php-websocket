@@ -282,7 +282,8 @@ class Server
         $targetStream = $stream ?? $this->stream ?? null;
 
         if (isset($targetStream) && is_resource($targetStream)) {
-            return @stream_socket_get_name($targetStream, remote: false);
+            $socketName = @stream_socket_get_name($targetStream, remote: false);
+            return $socketName === false ? null : $socketName;
         }
         return null;
     }

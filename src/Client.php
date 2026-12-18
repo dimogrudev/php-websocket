@@ -444,7 +444,7 @@ class Client implements ClientInterface
         $socketName = @stream_socket_get_name($stream, remote: true);
 
         if ($socketName) {
-            $socketName = preg_replace('/\s+/', '', $socketName);
+            $socketName = preg_replace('/\s+/', '', $socketName) ?? '';
 
             if (
                 preg_match('/^\[([^\]]+)\](?::(\d+))?$/', $socketName, $matches) ||
