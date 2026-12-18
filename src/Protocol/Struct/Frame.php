@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace WebSocket\Protocol\Struct;
 
 use WebSocket\Protocol\Exception\ProtocolException;

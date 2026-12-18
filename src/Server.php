@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace WebSocket;
 
 use WebSocket\Contract\ClientInterface;

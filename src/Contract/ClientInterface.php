@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace WebSocket\Contract;
 
 use WebSocket\Infrastructure\Http\Registry\ClientError;

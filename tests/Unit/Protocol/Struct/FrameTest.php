@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace WebSocket\Test\Unit\Protocol\Struct;
 
 use PHPUnit\Framework\TestCase;
