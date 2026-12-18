@@ -621,6 +621,13 @@ class ServerTest extends TestCase
         $this->assertSame($expectedCloseFrame, $serverResponseFrame);
     }
 
+    public function testTickBeforeSetupDoesNotThrow(): void
+    {
+        $this->server->tick();
+
+        $this->assertNull($this->server->getSocketName());
+    }
+
     public function testGetSocketNameReturnsNullForNonSocketStream(): void
     {
         $stream = fopen('php://memory', 'r+');

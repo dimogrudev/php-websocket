@@ -454,7 +454,11 @@ class Server
      */
     private function getReadableStreams(): array
     {
-        $streams = !$this->isShuttingDown ? [$this->stream] : [];
+        $streams = [];
+
+        if (!$this->isShuttingDown && isset($this->stream)) {
+            $streams[] = $this->stream;
+        }
 
         foreach ($this->clients as $client) {
             if ($client->isConnected) {
