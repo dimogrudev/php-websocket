@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace WebSocket\Test\Integration;
 
 use PHPUnit\Framework\Attributes\DataProvider;
@@ -577,6 +579,62 @@ class ServerTest extends TestCase
 
         $expectedCloseFrame = $this->buildTestFrame(isFinal: true, opcode: Opcode::CLOSE, payload: $closePayload, isMasked: false);
         $this->assertEquals($expectedCloseFrame, $serverResponseFrame);
+    }
+
+    public function testCloseFrameWithEmptyPayload(): void
+    {
+        $this->startServer();
+        $this->doHandshake();
+
+        $clientCloseFrame = $this->buildTestFrame(isFinal: true, opcode: Opcode::CLOSE, payload: '', isMasked: true);
+        $this->writeToClientStream($clientCloseFrame);
+
+        $reason = CloseCode::NORMAL_CLOSURE->getDescription();
+        $serverResponseFrame = $this->receiveFrameFromServer(2 + strlen($reason));
+
+        $expectedCloseFrame = $this->buildTestFrame(
+            isFinal: true,
+            opcode: Opcode::CLOSE,
+            payload: pack('n', CloseCode::NORMAL_CLOSURE->value) . $reason,
+            isMasked: false
+        );
+        $this->assertSame($expectedCloseFrame, $serverResponseFrame);
+    }
+
+    public function testCloseFrameWithSingleBytePayload(): void
+    {
+        $this->startServer();
+        $this->doHandshake();
+
+        $clientCloseFrame = $this->buildTestFrame(isFinal: true, opcode: Opcode::CLOSE, payload: "\x03", isMasked: true);
+        $this->writeToClientStream($clientCloseFrame);
+
+        $reason = CloseCode::PROTOCOL_ERROR->getDescription();
+        $serverResponseFrame = $this->receiveFrameFromServer(2 + strlen($reason));
+
+        $expectedCloseFrame = $this->buildTestFrame(
+            isFinal: true,
+            opcode: Opcode::CLOSE,
+            payload: pack('n', CloseCode::PROTOCOL_ERROR->value) . $reason,
+            isMasked: false
+        );
+        $this->assertSame($expectedCloseFrame, $serverResponseFrame);
+    }
+
+    public function testTickBeforeSetupDoesNotThrow(): void
+    {
+        $this->server->tick();
+
+        $this->assertNull($this->server->getSocketName());
+    }
+
+    public function testGetSocketNameReturnsNullForNonSocketStream(): void
+    {
+        $stream = fopen('php://memory', 'r+');
+        $this->assertIsResource($stream);
+
+        $this->assertNull($this->server->getSocketName($stream));
+        fclose($stream);
     }
 
     public function testUnexpectedClientDisconnection(): void

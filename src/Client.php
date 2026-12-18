@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace WebSocket;
 
 use WebSocket\Contract\ClientInterface;
@@ -111,6 +113,9 @@ class Client implements ClientInterface
     public function disconnect(?CloseCode $code = null, ?string $reason = null, bool $forceClose = false): void
     {
         if (isset($this->closeFrame)) {
+            if ($forceClose) {
+                $this->connection->close();
+            }
             return;
         }
         if (!$this->isHandshakePerformed || $code === null) {
@@ -257,6 +262,9 @@ class Client implements ClientInterface
      */
     public function redirect(Redirection $code, string $location): void
     {
+        if (preg_match('/[\r\n]/', $location)) {
+            throw new \InvalidArgumentException("Location must not contain CR or LF characters.");
+        }
         if (!$this->isHandshakePerformed && !$this->isRequestDenied) {
             $header = "HTTP/1.1 {$code->value} {$code->getStatus()}\r\n" .
                 "Location: $location\r\n\r\n";
@@ -357,22 +365,31 @@ class Client implements ClientInterface
             $closeCode = CloseCode::NORMAL_CLOSURE;
             $closeReason = CloseCode::NORMAL_CLOSURE->getDescription();
 
-            if (strlen($frame->payload) >= 2) {
-                $unpacked = unpack('n', substr($frame->payload, 0, 2));
+            $payload = $frame->payload ?? '';
+            $payloadLength = strlen($payload);
+
+            if ($payloadLength === 1) {
+                $this->disconnect(CloseCode::PROTOCOL_ERROR, forceClose: true);
+                return false;
+            }
+
+            if ($payloadLength >= 2) {
+                $unpacked = unpack('n', substr($payload, 0, 2));
                 if (!$unpacked) {
                     $this->connection->close();
                     return false;
                 }
 
                 $closeCode = CloseCode::tryFrom((int)$unpacked[1]) ?? CloseCode::PROTOCOL_ERROR;
-                $closeReason = substr($frame->payload, 2);
+                $closeReason = substr($payload, 2);
+
+                if (!mb_check_encoding($closeReason, 'UTF-8')) {
+                    $this->disconnect(CloseCode::INVALID_FRAME_PAYLOAD_DATA, forceClose: true);
+                    return false;
+                }
             }
 
-            try {
-                $this->disconnect($closeCode, $closeReason, forceClose: true);
-            } catch (\InvalidArgumentException) {
-                $this->connection->close();
-            }
+            $this->disconnect($closeCode, $closeReason, forceClose: true);
             return false;
         } elseif ($frame->opcode === Opcode::PING) {
             $pongFrame = new Frame(true, Opcode::PONG, $frame->payload);
@@ -442,7 +459,7 @@ class Client implements ClientInterface
         $socketName = @stream_socket_get_name($stream, remote: true);
 
         if ($socketName) {
-            $socketName = preg_replace('/\s+/', '', $socketName);
+            $socketName = preg_replace('/\s+/', '', $socketName) ?? '';
 
             if (
                 preg_match('/^\[([^\]]+)\](?::(\d+))?$/', $socketName, $matches) ||

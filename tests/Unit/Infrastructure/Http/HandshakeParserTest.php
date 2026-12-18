@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace WebSocket\Test\Unit\Infrastructure\Http;
 
 use PHPUnit\Framework\Attributes\DataProvider;

@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace WebSocket\Test\Unit\Protocol\Struct;
 
 use PHPUnit\Framework\TestCase;
@@ -75,5 +77,14 @@ class FrameTest extends TestCase
         $this->assertSame(pack('C', 0b10000000 | Opcode::BINARY->value), $encoded[0]);
         $this->assertSame(pack('C', 127), $encoded[1]);
         $this->assertSame(pack('J', 70000), substr($encoded, 2, 8));
+    }
+
+    public function testEncodeZeroStringPayload(): void
+    {
+        $frame = new Frame(isFinal: true, opcode: Opcode::TEXT, payload: '0');
+        $encoded = $frame->encode();
+
+        $this->assertSame(pack('C', 1), $encoded[1]);
+        $this->assertSame('0', substr($encoded, 2));
     }
 }

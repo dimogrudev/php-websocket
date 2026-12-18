@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace WebSocket\Infrastructure\Network;
 
 /**
@@ -69,7 +71,8 @@ class UDPListener
     public function getSocketName(): ?string
     {
         if (isset($this->stream) && is_resource($this->stream)) {
-            return @stream_socket_get_name($this->stream, remote: false);
+            $socketName = @stream_socket_get_name($this->stream, remote: false);
+            return $socketName === false ? null : $socketName;
         }
         return null;
     }
@@ -86,6 +89,8 @@ class UDPListener
         }
 
         if ($this->stream === $activeStream) {
+            /** @var string|null $peer */
+            $peer = null;
             $packet = @stream_socket_recvfrom($this->stream, $this->maxPacketLength, address: $peer);
 
             if ($packet !== false && $peer !== null) {

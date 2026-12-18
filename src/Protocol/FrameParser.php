@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace WebSocket\Protocol;
 
 use WebSocket\Infrastructure\Connection;
@@ -82,6 +84,11 @@ class FrameParser
         $bytes = unpack('C2', $header);
         if (!$bytes) {
             throw new ProtocolException("Failed to unpack frame header metadata", CloseCode::PROTOCOL_ERROR->value);
+        }
+
+        // RSV1, RSV2, RSV3 (1 bit each) must be 0 unless an extension is negotiated
+        if (($bytes[1] & 0b01110000) !== 0) {
+            throw new ProtocolException("Reserved bits must be zero", CloseCode::PROTOCOL_ERROR->value);
         }
 
         // FIN (1 bit)

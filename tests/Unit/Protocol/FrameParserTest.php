@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace WebSocket\Test\Unit\Protocol;
 
 use PHPUnit\Framework\Attributes\DataProvider;
@@ -159,6 +161,11 @@ class FrameParserTest extends TestCase
             'invalid opcode'            => [
                 self::buildTestFrame(0b10000000 | 0x7, 0, $mask, null),
                 'Invalid opcode',
+                CloseCode::PROTOCOL_ERROR->value,
+            ],
+            'reserved bits set'         => [
+                self::buildTestFrame(0b11000000 | Opcode::TEXT->value, 0, $mask, null),
+                'Reserved bits must be zero',
                 CloseCode::PROTOCOL_ERROR->value,
             ],
             'fragmented control frame'  => [

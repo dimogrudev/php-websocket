@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace WebSocket;
 
 use WebSocket\Contract\ClientInterface;
@@ -280,7 +282,8 @@ class Server
         $targetStream = $stream ?? $this->stream ?? null;
 
         if (isset($targetStream) && is_resource($targetStream)) {
-            return @stream_socket_get_name($targetStream, remote: false);
+            $socketName = @stream_socket_get_name($targetStream, remote: false);
+            return $socketName === false ? null : $socketName;
         }
         return null;
     }
@@ -326,8 +329,18 @@ class Server
      */
     private function closeConnections(): void
     {
+        $disconnected = [];
+
         foreach ($this->clients as $client) {
             $client->disconnect(CloseCode::GOING_AWAY, forceClose: true);
+
+            if (!$client->isConnected) {
+                $disconnected[] = $client;
+            }
+        }
+
+        foreach ($disconnected as $client) {
+            $this->removeClient($client);
         }
 
         while ($this->clients) {
@@ -441,7 +454,11 @@ class Server
      */
     private function getReadableStreams(): array
     {
-        $streams = !$this->isShuttingDown ? [$this->stream] : [];
+        $streams = [];
+
+        if (!$this->isShuttingDown && isset($this->stream)) {
+            $streams[] = $this->stream;
+        }
 
         foreach ($this->clients as $client) {
             if ($client->isConnected) {
