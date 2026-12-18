@@ -29,7 +29,7 @@ readonly class Frame
                 throw new ProtocolException("Control frames must not be fragmented", CloseCode::PROTOCOL_ERROR->value);
             }
 
-            $frameLength = $payload ? strlen($payload) : 0;
+            $frameLength = $payload !== null ? strlen($payload) : 0;
 
             if ($frameLength > 125) {
                 throw new ProtocolException("Only non-control frames can have extended length", CloseCode::PROTOCOL_ERROR->value);
@@ -55,7 +55,7 @@ readonly class Frame
         // FIN (1 bit) + RSV1, RSV2, RSV3 (1 bit each) + Opcode (4 bits)
         $header = pack('C', ($this->isFinal ? 0b10000000 : 0b00000000) | $this->opcode->value);
         // Payload length
-        $payloadLength = $this->payload ? strlen($this->payload) : 0;
+        $payloadLength = $this->payload !== null ? strlen($this->payload) : 0;
 
         if ($payloadLength > 65535) {
             // Mask (1 bit) + Payload length (7 bits) + Extended (64 bits)
