@@ -329,8 +329,18 @@ class Server
      */
     private function closeConnections(): void
     {
+        $disconnected = [];
+
         foreach ($this->clients as $client) {
             $client->disconnect(CloseCode::GOING_AWAY, forceClose: true);
+
+            if (!$client->isConnected) {
+                $disconnected[] = $client;
+            }
+        }
+
+        foreach ($disconnected as $client) {
+            $this->removeClient($client);
         }
 
         while ($this->clients) {
