@@ -389,11 +389,7 @@ class Client implements ClientInterface
                 }
             }
 
-            try {
-                $this->disconnect($closeCode, $closeReason, forceClose: true);
-            } catch (\InvalidArgumentException) {
-                $this->connection->close();
-            }
+            $this->disconnect($closeCode, $closeReason, forceClose: true);
             return false;
         } elseif ($frame->opcode === Opcode::PING) {
             $pongFrame = new Frame(true, Opcode::PONG, $frame->payload);
