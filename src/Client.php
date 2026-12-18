@@ -259,6 +259,9 @@ class Client implements ClientInterface
      */
     public function redirect(Redirection $code, string $location): void
     {
+        if (preg_match('/[\r\n]/', $location)) {
+            throw new \InvalidArgumentException("Location must not contain CR or LF characters.");
+        }
         if (!$this->isHandshakePerformed && !$this->isRequestDenied) {
             $header = "HTTP/1.1 {$code->value} {$code->getStatus()}\r\n" .
                 "Location: $location\r\n\r\n";

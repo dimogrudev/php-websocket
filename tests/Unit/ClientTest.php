@@ -12,6 +12,7 @@ use WebSocket\Domain\Request;
 use WebSocket\Infrastructure\Connection;
 use WebSocket\Infrastructure\Http\HandshakeParser;
 use WebSocket\Infrastructure\Http\Registry\ClientError;
+use WebSocket\Infrastructure\Http\Registry\Redirection;
 use WebSocket\Protocol\FrameParser;
 use WebSocket\Protocol\Registry\CloseCode;
 use WebSocket\Protocol\Registry\Opcode;
@@ -142,6 +143,14 @@ class ClientTest extends TestCase
         $this->assertTrue($this->client->isHandshakePerformed);
         $this->assertStringContainsString("HTTP/1.1 101 Switching Protocols", $responseHeaders);
         $this->assertStringContainsString("Sec-WebSocket-Accept: {$expectedAccept}", $responseHeaders);
+    }
+
+    public function testRedirectRejectsHeaderInjection(): void
+    {
+        $this->expectException(\InvalidArgumentException::class);
+        $this->expectExceptionMessage('Location must not contain CR or LF characters.');
+
+        $this->client->redirect(Redirection::MOVED_PERMANENTLY, "https://example.com\r\nX-Injected: 1");
     }
 
     public function testDisconnectWithoutHandshake(): void
