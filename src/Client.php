@@ -365,15 +365,28 @@ class Client implements ClientInterface
             $closeCode = CloseCode::NORMAL_CLOSURE;
             $closeReason = CloseCode::NORMAL_CLOSURE->getDescription();
 
-            if (strlen($frame->payload) >= 2) {
-                $unpacked = unpack('n', substr($frame->payload, 0, 2));
+            $payload = $frame->payload ?? '';
+            $payloadLength = strlen($payload);
+
+            if ($payloadLength === 1) {
+                $this->disconnect(CloseCode::PROTOCOL_ERROR, forceClose: true);
+                return false;
+            }
+
+            if ($payloadLength >= 2) {
+                $unpacked = unpack('n', substr($payload, 0, 2));
                 if (!$unpacked) {
                     $this->connection->close();
                     return false;
                 }
 
                 $closeCode = CloseCode::tryFrom((int)$unpacked[1]) ?? CloseCode::PROTOCOL_ERROR;
-                $closeReason = substr($frame->payload, 2);
+                $closeReason = substr($payload, 2);
+
+                if (!mb_check_encoding($closeReason, 'UTF-8')) {
+                    $this->disconnect(CloseCode::INVALID_FRAME_PAYLOAD_DATA, forceClose: true);
+                    return false;
+                }
             }
 
             try {

@@ -581,6 +581,46 @@ class ServerTest extends TestCase
         $this->assertEquals($expectedCloseFrame, $serverResponseFrame);
     }
 
+    public function testCloseFrameWithEmptyPayload(): void
+    {
+        $this->startServer();
+        $this->doHandshake();
+
+        $clientCloseFrame = $this->buildTestFrame(isFinal: true, opcode: Opcode::CLOSE, payload: '', isMasked: true);
+        $this->writeToClientStream($clientCloseFrame);
+
+        $reason = CloseCode::NORMAL_CLOSURE->getDescription();
+        $serverResponseFrame = $this->receiveFrameFromServer(2 + strlen($reason));
+
+        $expectedCloseFrame = $this->buildTestFrame(
+            isFinal: true,
+            opcode: Opcode::CLOSE,
+            payload: pack('n', CloseCode::NORMAL_CLOSURE->value) . $reason,
+            isMasked: false
+        );
+        $this->assertSame($expectedCloseFrame, $serverResponseFrame);
+    }
+
+    public function testCloseFrameWithSingleBytePayload(): void
+    {
+        $this->startServer();
+        $this->doHandshake();
+
+        $clientCloseFrame = $this->buildTestFrame(isFinal: true, opcode: Opcode::CLOSE, payload: "\x03", isMasked: true);
+        $this->writeToClientStream($clientCloseFrame);
+
+        $reason = CloseCode::PROTOCOL_ERROR->getDescription();
+        $serverResponseFrame = $this->receiveFrameFromServer(2 + strlen($reason));
+
+        $expectedCloseFrame = $this->buildTestFrame(
+            isFinal: true,
+            opcode: Opcode::CLOSE,
+            payload: pack('n', CloseCode::PROTOCOL_ERROR->value) . $reason,
+            isMasked: false
+        );
+        $this->assertSame($expectedCloseFrame, $serverResponseFrame);
+    }
+
     public function testGetSocketNameReturnsNullForNonSocketStream(): void
     {
         $stream = fopen('php://memory', 'r+');
