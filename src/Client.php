@@ -113,6 +113,9 @@ class Client implements ClientInterface
     public function disconnect(?CloseCode $code = null, ?string $reason = null, bool $forceClose = false): void
     {
         if (isset($this->closeFrame)) {
+            if ($forceClose) {
+                $this->connection->close();
+            }
             return;
         }
         if (!$this->isHandshakePerformed || $code === null) {
