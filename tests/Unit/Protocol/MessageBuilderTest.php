@@ -5,8 +5,10 @@ declare(strict_types=1);
 namespace WebSocket\Test\Unit\Protocol;
 
 use PHPUnit\Framework\Attributes\DataProvider;
+use PHPUnit\Framework\Attributes\RequiresPhpExtension;
 use PHPUnit\Framework\TestCase;
 use WebSocket\Domain\Message;
+use WebSocket\Protocol\Compression\DeflateContext;
 use WebSocket\Protocol\Exception\ProtocolException;
 use WebSocket\Protocol\MessageBuilder;
 use WebSocket\Protocol\Registry\CloseCode;
@@ -122,5 +124,69 @@ class MessageBuilderTest extends TestCase
             new Frame(isFinal: true, opcode: Opcode::TEXT, payload: 'New data')
         );
         $this->assertSame('New data', $message->payload);
+    }
+
+    #[RequiresPhpExtension('zlib')]
+    public function testCompressedFragmentedMessageAssembly(): void
+    {
+        $compressor = new DeflateContext();
+        $decompressor = new DeflateContext();
+
+        $original = str_repeat('Compressed fragmented payload! ', 10);
+        $compressed = $compressor->compress($original);
+
+        $half = (int)(strlen($compressed) / 2);
+        $part1 = substr($compressed, 0, $half);
+        $part2 = substr($compressed, $half);
+
+        $builder = new MessageBuilder(maxFrameBufferSize: 3, maxMessageLength: 8192);
+
+        $this->assertNull(
+            $builder->pushFrame(
+                new Frame(isFinal: false, opcode: Opcode::TEXT, payload: $part1, isCompressed: true),
+                $decompressor
+            )
+        );
+
+        $message = $builder->pushFrame(
+            new Frame(isFinal: true, opcode: Opcode::CONTINUATION, payload: $part2, isCompressed: false),
+            $decompressor
+        );
+
+        $this->assertInstanceOf(Message::class, $message);
+        $this->assertSame($original, $message->payload);
+        $this->assertFalse($message->isBinary);
+    }
+
+    public function testCompressedFrameWithoutContextThrowsException(): void
+    {
+        $builder = new MessageBuilder(maxFrameBufferSize: 3);
+
+        $this->expectException(ProtocolException::class);
+        $this->expectExceptionMessage('Received compressed frame without negotiated compression');
+        $this->expectExceptionCode(CloseCode::PROTOCOL_ERROR->value);
+
+        $builder->pushFrame(
+            new Frame(isFinal: true, opcode: Opcode::TEXT, payload: 'data', isCompressed: true)
+        );
+    }
+
+    #[RequiresPhpExtension('zlib')]
+    public function testDecompressedInvalidUtf8ThrowsException(): void
+    {
+        $compressor = new DeflateContext();
+        $decompressor = new DeflateContext();
+
+        $compressedInvalidUtf8 = $compressor->compress("\xC3\x28");
+        $builder = new MessageBuilder(maxFrameBufferSize: 3);
+
+        $this->expectException(ProtocolException::class);
+        $this->expectExceptionMessage('Text payload is not valid UTF-8');
+        $this->expectExceptionCode(CloseCode::INVALID_FRAME_PAYLOAD_DATA->value);
+
+        $builder->pushFrame(
+            new Frame(isFinal: true, opcode: Opcode::TEXT, payload: $compressedInvalidUtf8, isCompressed: true),
+            $decompressor
+        );
     }
 }

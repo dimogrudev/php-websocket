@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace WebSocket\Test\Integration;
 
 use PHPUnit\Framework\Attributes\DataProvider;
+use PHPUnit\Framework\Attributes\RequiresPhpExtension;
 use PHPUnit\Framework\TestCase;
 use WebSocket\Client;
 use WebSocket\Contract\ClientInterface;
@@ -714,5 +715,82 @@ class ServerTest extends TestCase
         $this->assertSame($replyMessage, $clientResponse, 'Client did not receive the expected response from the packet context.');
 
         $this->server->closeUdp($listenerId);
+    }
+
+    /////////////////////////////////
+
+    #[RequiresPhpExtension('zlib')]
+    public function testCompressedMessageEndToEnd(): void
+    {
+        $this->server->compression(true, level: 6, minLength: 32);
+
+        $receivedPayload = null;
+        $serverReply = str_repeat('Compressed server reply! ', 10);
+
+        $this->server->onMessageReceive(function (ClientInterface $client, MessageInterface $message) use (&$receivedPayload, $serverReply): void {
+            $receivedPayload = $message->payload;
+            $client->send($serverReply);
+        });
+
+        $this->startServer();
+
+        $key = base64_encode(random_bytes(16));
+        $httpRequest = "GET / HTTP/1.1\r\n"
+            . "Host: localhost\r\n"
+            . "Upgrade: websocket\r\n"
+            . "Connection: Upgrade\r\n"
+            . "Sec-WebSocket-Key: {$key}\r\n"
+            . "Sec-WebSocket-Version: 13\r\n"
+            . "Sec-WebSocket-Extensions: permessage-deflate\r\n\r\n";
+
+        $serverResponse = $this->doHandshake($httpRequest);
+        $this->assertStringContainsString("Sec-WebSocket-Extensions: permessage-deflate\r\n", $serverResponse);
+
+        // Simulate client compressing a message and splitting into 2 fragments
+        $clientText = str_repeat('Hello compressed WebSocket server! ', 15);
+        $deflate = deflate_init(ZLIB_ENCODING_RAW);
+        $compressed = substr(deflate_add($deflate, $clientText, ZLIB_SYNC_FLUSH), 0, -4);
+
+        $half = (int)(strlen($compressed) / 2);
+        $part1 = substr($compressed, 0, $half);
+        $part2 = substr($compressed, $half);
+
+        // First frame: FIN=0, RSV1=1, TEXT
+        $frame1 = self::buildTestFrame(isFinal: false, opcode: Opcode::TEXT, payload: $part1, isMasked: true);
+        $frame1[0] = pack('C', ord($frame1[0]) | 0b01000000);
+
+        // Second frame: FIN=1, RSV1=0, CONTINUATION
+        $frame2 = self::buildTestFrame(isFinal: true, opcode: Opcode::CONTINUATION, payload: $part2, isMasked: true);
+
+        $this->writeToClientStream($frame1 . $frame2);
+
+        $this->awaitState(function () use (&$receivedPayload) {
+            return $receivedPayload !== null;
+        });
+        $this->assertSame($clientText, $receivedPayload);
+
+        // Read compressed response from server
+        $rawReply = '';
+        $this->awaitState(function () use (&$rawReply) {
+            $rawReply .= $this->readFromClientStream();
+            return strlen($rawReply) > 2;
+        });
+
+        // Verify RSV1 bit is set on server reply frame
+        $this->assertSame(0b01000000, ord($rawReply[0]) & 0b01000000);
+
+        $compressedReply = substr($rawReply, 2);
+        $inflate = inflate_init(ZLIB_ENCODING_RAW);
+        $decompressedReply = inflate_add($inflate, $compressedReply . "\x00\x00\xff\xff", ZLIB_SYNC_FLUSH);
+
+        $this->assertSame($serverReply, $decompressedReply);
+    }
+
+    public function testCompressionConfigurationValidation(): void
+    {
+        $this->expectException(\InvalidArgumentException::class);
+        $this->expectExceptionMessage('Compression level must be between -1 and 9');
+
+        $this->server->compression(true, level: 15);
     }
 }
