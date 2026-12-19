@@ -20,6 +20,7 @@ Lightweight and minimalistic.
 ## Requirements
 
 * PHP 8.4 or higher (64-bit)
+* `ext-mbstring`
 
 ### Optional
 
