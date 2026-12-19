@@ -6,6 +6,7 @@ namespace WebSocket\Infrastructure\Http\Registry;
 
 /**
  * Represents client error response registry.
+ *
  * @see https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Status#client_error_responses
  */
 enum ClientError: int
@@ -17,6 +18,7 @@ enum ClientError: int
 
     /**
      * Gets status name.
+     *
      * @return string Returns status name.
      */
     public function getStatus(): string

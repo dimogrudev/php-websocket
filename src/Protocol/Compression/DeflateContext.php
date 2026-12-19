@@ -41,6 +41,7 @@ class DeflateContext
 
     /**
      * Compresses outgoing message payload.
+     *
      * @param string $payload Raw message payload.
      * @return string Returns compressed payload without trailing flush bytes.
      * @throws \RuntimeException If compression fails.
@@ -65,6 +66,7 @@ class DeflateContext
 
     /**
      * Decompresses incoming message payload.
+     *
      * @param string $payload Compressed message payload.
      * @param int $maxLength Maximum allowed size of decompressed payload (in bytes).
      * @return string Returns decompressed message payload.
@@ -91,6 +93,7 @@ class DeflateContext
 
     /**
      * Builds Sec-WebSocket-Extensions response header value.
+     *
      * @return string Returns negotiated extension header string.
      */
     public function getResponseHeader(): string
@@ -112,6 +115,7 @@ class DeflateContext
 
     /**
      * Initializes raw deflate context.
+     *
      * @return \DeflateContext Returns initialized deflate context instance.
      * @throws \RuntimeException If deflate context initialization fails.
      */
@@ -131,6 +135,7 @@ class DeflateContext
 
     /**
      * Initializes raw inflate context.
+     *
      * @return \InflateContext Returns initialized inflate context instance.
      * @throws \RuntimeException If inflate context initialization fails.
      */

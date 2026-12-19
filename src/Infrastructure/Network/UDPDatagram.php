@@ -24,8 +24,8 @@ class UDPDatagram implements DatagramInterface
 
     /**
      * Sends response payload back to the remote peer.
+     *
      * @param string $data Raw data to send back.
-     * @return void
      */
     public function respond(string $data): void
     {

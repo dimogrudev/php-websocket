@@ -133,7 +133,7 @@ $timerId = $server->setTimer(function (): void {
 $server->clearTimer($timerId);
 ```
 
-### Callbacks Reference
+## Callbacks Reference
 
 | Method | Signature | Description |
 |:---|:---|:---|

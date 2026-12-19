@@ -44,7 +44,6 @@ class Connection
 
     /**
      * Closes connection immediately.
-     * @return void
      */
     public function close(): void
     {
@@ -59,7 +58,6 @@ class Connection
 
     /**
      * Closes outbound stream.
-     * @return void
      */
     private function enterHalfClose(): void
     {
@@ -71,8 +69,8 @@ class Connection
 
     /**
      * Drains write buffer then closes connection or shifts to half-close state.
+     *
      * @param bool $forceClose Whether to completely close connection after drain.
-     * @return void
      */
     public function finish(bool $forceClose = false): void
     {
@@ -90,7 +88,6 @@ class Connection
 
     /**
      * Finalizes connection shutdown based on close strategy.
-     * @return void
      */
     private function applyCloseStrategy(): void
     {
@@ -103,6 +100,7 @@ class Connection
 
     /**
      * Pulls data from stream to read buffer.
+     *
      * @return bool Returns **TRUE** on success or **FALSE** otherwise.
      */
     public function pull(): bool
@@ -152,7 +150,6 @@ class Connection
 
     /**
      * Pushes data from write buffer to stream.
-     * @return void
      */
     public function push(): void
     {
@@ -193,6 +190,7 @@ class Connection
 
     /**
      * Extracts raw data from read buffer.
+     *
      * @param int|null $length Maximum length of returned string.
      * @param int $offset Data offset in the buffer.
      * @return string Returns raw data string.
@@ -204,6 +202,7 @@ class Connection
 
     /**
      * Gets total number of bytes currently stored in read buffer.
+     *
      * @return int Returns buffer size in bytes.
      */
     public function getReadBufferSize(): int
@@ -213,8 +212,8 @@ class Connection
 
     /**
      * Discards processed data from read buffer.
+     *
      * @param int $length Length of raw data to be removed.
-     * @return void
      */
     public function discardReadData(int $length): void
     {
@@ -223,8 +222,8 @@ class Connection
 
     /**
      * Places raw data into write buffer for further sending.
+     *
      * @param string $data Raw data string.
-     * @return void
      */
     public function sendRaw(string $data): void
     {
@@ -235,6 +234,7 @@ class Connection
 
     /**
      * Gets total number of bytes currently queued in write buffer.
+     *
      * @return int Returns buffer size in bytes.
      */
     public function getWriteBufferSize(): int

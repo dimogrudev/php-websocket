@@ -18,6 +18,7 @@ class HandshakeParser
 
     /**
      * Parses request instance from raw header data.
+     *
      * @param string $raw Raw header data.
      * @return Request|null Returns request instance or **NULL** on failure.
      */
@@ -47,6 +48,7 @@ class HandshakeParser
 
     /**
      * Parses raw header data.
+     *
      * @param string $raw Raw header data.
      * @param array<string, string> &$urlParts URL parts.
      * @param array<string, string> &$headers Headers.
@@ -71,6 +73,7 @@ class HandshakeParser
 
     /**
      * Parses raw headers string.
+     *
      * @param string $raw Source headers string.
      * @param array<string, string> &$headers Headers.
      * @return bool Returns **TRUE** on success or **FALSE** otherwise.
@@ -120,6 +123,7 @@ class HandshakeParser
 
     /**
      * Determines whether headers match requirements or not.
+     *
      * @param array<string, string> $headers Headers array.
      * @return bool Returns **TRUE** on success or **FALSE** otherwise.
      * @see https://datatracker.ietf.org/doc/html/rfc6455#section-4.2.1
@@ -152,6 +156,7 @@ class HandshakeParser
 
     /**
      * Parses query parameters from string.
+     *
      * @param string $queryString Query string.
      * @return array<string, string|array> Returns query parameters.
      */
@@ -164,6 +169,7 @@ class HandshakeParser
 
     /**
      * Parses cookies from string.
+     *
      * @param string $cookieHeader Cookie header.
      * @return array<string, string> Returns cookies.
      */

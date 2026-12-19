@@ -104,6 +104,7 @@ class Client implements ClientInterface
 
     /**
      * Gets current timestamp.
+     *
      * @return float Returns current timestamp with microseconds.
      */
     protected function getCurrentTime(): float
@@ -113,10 +114,10 @@ class Client implements ClientInterface
 
     /**
      * Disconnects client.
+     *
      * @param CloseCode|null $code Status code to be send before disconnecting or **NULL** to close connection immediately.
      * @param string|null $reason Human-readable explanation for closure.
      * @param bool $forceClose Whether to completely close connection after status code is sent.
-     * @return void
      */
     public function disconnect(?CloseCode $code = null, ?string $reason = null, bool $forceClose = false): void
     {
@@ -153,6 +154,7 @@ class Client implements ClientInterface
 
     /**
      * Pulls data from client's stream to read buffer.
+     *
      * @return bool Returns **TRUE** on success or **FALSE** otherwise.
      */
     public function pull(): bool
@@ -162,7 +164,6 @@ class Client implements ClientInterface
 
     /**
      * Pushes data from write buffer to client's stream.
-     * @return void
      */
     public function push(): void
     {
@@ -171,6 +172,7 @@ class Client implements ClientInterface
 
     /**
      * Tries to receive request data from client.
+     *
      * @return Request|null Returns request entity or **NULL** on failure.
      */
     public function receiveRequest(): ?Request
@@ -208,7 +210,6 @@ class Client implements ClientInterface
 
     /**
      * Confirms request acceptance.
-     * @return void
      */
     public function acceptRequest(): void
     {
@@ -219,7 +220,6 @@ class Client implements ClientInterface
 
     /**
      * Confirms request denial.
-     * @return void
      */
     private function denyRequest(): void
     {
@@ -231,9 +231,9 @@ class Client implements ClientInterface
 
     /**
      * Sends raw HTTP header to the client and optionally closes the connection.
+     *
      * @param string $header Raw HTTP header string to send.
      * @param bool $finish Whether to force close the connection after sending.
-     * @return void
      */
     private function sendHeader(string $header, bool $finish): void
     {
@@ -245,12 +245,12 @@ class Client implements ClientInterface
 
     /**
      * Tries to perform handshake with the client.
+     *
      * @param string $secKey Security key.
      * @param string|null $extensionsHeader Client Sec-WebSocket-Extensions header value.
      * @param bool $allowCompression Whether permessage-deflate extension is enabled on server.
      * @param int $compressionLevel Compression level (-1..9).
      * @param int $compressionMinLength Minimum payload size (in bytes) required to trigger compression.
-     * @return void
      */
     public function performHandshake(
         string $secKey,
@@ -286,6 +286,7 @@ class Client implements ClientInterface
 
     /**
      * Parses Sec-WebSocket-Extensions header and negotiates permessage-deflate parameters.
+     *
      * @param string $header Raw Sec-WebSocket-Extensions header value.
      * @param int $level Compression level (-1..9).
      * @return DeflateContext|null Returns configured deflate context instance or **NULL** if offer is unsupported.
@@ -366,7 +367,6 @@ class Client implements ClientInterface
 
     /**
      * Sends redirection header to the client.
-     * @return void
      */
     public function redirect(Redirection $code, string $location): void
     {
@@ -384,7 +384,6 @@ class Client implements ClientInterface
 
     /**
      * Sends error header to the client.
-     * @return void
      */
     public function error(ClientError $code): void
     {
@@ -400,6 +399,7 @@ class Client implements ClientInterface
 
     /**
      * Checks the client's timeouts.
+     *
      * @param float|null $microtime Current timestamp with microseconds.
      * @return bool Returns **TRUE** if client is still connected or **FALSE** otherwise.
      */
@@ -432,6 +432,7 @@ class Client implements ClientInterface
 
     /**
      * Handles incoming data.
+     *
      * @return Message|null Returns data message instance or **NULL** if buffer lacks data frames for complete message.
      */
     public function handleIncomingData(): ?Message
@@ -461,6 +462,7 @@ class Client implements ClientInterface
 
     /**
      * Handles control frames (CLOSE, PING, PONG).
+     *
      * @param Frame $frame Control frame.
      * @return bool Whether further frame processing should continue.
      */
@@ -520,9 +522,9 @@ class Client implements ClientInterface
 
     /**
      * Sends data message to the client.
+     *
      * @param string $payload Message content to be transmitted.
      * @param bool $isBinary Whether message content is binary.
-     * @return void
      */
     public function send(string $payload, bool $isBinary = false): void
     {
@@ -532,8 +534,8 @@ class Client implements ClientInterface
 
     /**
      * Encodes and transmits Message object through underlying connection.
+     *
      * @param Message $message Message object.
-     * @return void
      */
     private function sendMessage(Message $message): void
     {
@@ -559,7 +561,6 @@ class Client implements ClientInterface
 
     /**
      * Sends ping frame to the client.
-     * @return void
      */
     public function ping(): void
     {
@@ -573,6 +574,7 @@ class Client implements ClientInterface
 
     /**
      * Extracts IP address from stream.
+     *
      * @param resource $stream Source stream.
      * @return string|null Returns IP address on success or **NULL** otherwise.
      */
