@@ -97,6 +97,8 @@ $server->compression(true);
 
 ### UDP Networking
 
+Non-blocking UDP datagram listeners may be registered via `listenUdp()` to receive and respond to raw UDP packets alongside WebSocket connections within the same event loop:
+
 ```php
 use WebSocket\Contract\DatagramInterface;
 ```
@@ -117,6 +119,8 @@ $server->closeUdp($listenerId);
 ```
 
 ### Timers
+
+One-shot and periodic non-blocking timers may be scheduled via `setTimer()` to execute callbacks at specified intervals (in milliseconds) without blocking the server's event loop:
 
 ```php
 // Create a timer to run a function repeatedly with a 500 milliseconds interval
