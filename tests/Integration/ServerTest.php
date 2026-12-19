@@ -786,11 +786,24 @@ class ServerTest extends TestCase
         $this->assertSame($serverReply, $decompressedReply);
     }
 
+    #[RequiresPhpExtension('zlib')]
     public function testCompressionConfigurationValidation(): void
     {
         $this->expectException(\InvalidArgumentException::class);
         $this->expectExceptionMessage('Compression level must be between -1 and 9');
 
         $this->server->compression(true, level: 15);
+    }
+
+    public function testCompressionThrowsWhenZlibExtensionIsMissing(): void
+    {
+        if (extension_loaded('zlib')) {
+            $this->markTestSkipped('The zlib extension is loaded.');
+        }
+
+        $this->expectException(\RuntimeException::class);
+        $this->expectExceptionMessage("The 'zlib' PHP extension is required to enable WebSocket compression");
+
+        $this->server->compression(true);
     }
 }
