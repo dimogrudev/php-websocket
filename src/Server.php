@@ -135,6 +135,8 @@ class Server
      * @param string|null $crtPath Path to **.crt** certificate file.
      * @param string|null $keyPath Path to **.key** certificate file.
      * @return void
+     * @throws \Exception If server is already initialized or certificate files are missing.
+     * @throws \RuntimeException If 'openssl' extension is not available.
      */
     public function encryption(bool $isEnabled, ?string $crtPath = null, ?string $keyPath = null): void
     {
@@ -142,6 +144,9 @@ class Server
             throw new \Exception("Websocket server is already initialized");
         }
         if ($isEnabled) {
+            if (!extension_loaded('openssl')) {
+                throw new \RuntimeException("The 'openssl' PHP extension is required to enable SSL/TLS encryption");
+            }
             if ($crtPath === null || $keyPath === null) {
                 throw new \Exception("You must provide SSL/TLS certificate files to enable encryption");
             }
@@ -163,6 +168,9 @@ class Server
      * @param int $level Compression level (-1 for default, 0 for no compression, 1..9 for fastest..best).
      * @param int $minLength Minimum payload size (in bytes) to trigger compression (0 to compress all non-empty messages).
      * @return void
+     * @throws \Exception If server is already initialized.
+     * @throws \RuntimeException If 'zlib' extension is not available.
+     * @throws \InvalidArgumentException If compression level or minimum length is out of valid range.
      */
     public function compression(bool $isEnabled, int $level = -1, int $minLength = 128): void
     {

@@ -20,7 +20,11 @@ Lightweight and minimalistic.
 ## Requirements
 
 * PHP 8.4 or higher (64-bit)
-* `ext-zlib` *(optional, required for `permessage-deflate` compression)*
+
+### Optional
+
+* `ext-openssl` *(required for SSL/TLS encryption)*
+* `ext-zlib` *(required for `permessage-deflate` compression)*
 
 > [!IMPORTANT]
 > If you plan to run websockets on a shared hosting, note that most providers block ports for any third-party usage. A VPS or dedicated server is highly recommended.
@@ -46,8 +50,6 @@ require 'vendor/autoload.php';
 // Create an instance of the server class
 // 0.0.0.0 is set as host to make the server reachable at all IPv4 addresses
 $server = new Server('0.0.0.0', 8443);
-// Enable encryption and provide certificate files
-$server->encryption(true, 'path/to/cert.crt', 'path/to/cert.key');
 
 // Handle incoming messages and respond to clients
 $server->onMessageReceive(function (ClientInterface $client, MessageInterface $message): void {
@@ -67,13 +69,22 @@ $server->onMessageReceive(function (ClientInterface $client, MessageInterface $m
 $server->start();
 ```
 
+### Encryption
+
+SSL/TLS encryption (`wss://`) may be enabled via `encryption()` by providing paths to your certificate and private key files before starting the server (requires `ext-openssl`):
+
+```php
+// Enable SSL/TLS encryption and provide certificate files
+$server->encryption(true, 'path/to/cert.crt', 'path/to/cert.key');
+```
+
 > [!TIP]
 > Modern browsers block non-secure WebSocket connections (`ws://`) on secure websites (`https://`).
 > For production, always use a valid SSL/TLS certificate (e.g., **Let's Encrypt**) or run the server behind a secure reverse proxy (like **Nginx**, **Caddy**, or **Traefik**) to handle SSL/TLS termination.
 
 ### Compression
 
-Per-message compression ([RFC 7692](https://datatracker.ietf.org/doc/html/rfc7692)) can be enabled via `compression()` before starting the server (requires `ext-zlib`):
+Per-message compression ([RFC 7692](https://datatracker.ietf.org/doc/html/rfc7692)) may be enabled via `compression()` before starting the server (requires `ext-zlib`):
 
 ```php
 // Enable compression with default settings (level: -1, minimum payload threshold: 128 bytes)
@@ -107,7 +118,7 @@ $server->closeUdp($listenerId);
 ### Timers
 
 ```php
-// Create a timer to run function repeatedly with a 500 milliseconds interval
+// Create a timer to run a function repeatedly with a 500 milliseconds interval
 // It provides timer ID which may be used for later cancellation
 $timerId = $server->setTimer(function (): void {
     // Your logic here

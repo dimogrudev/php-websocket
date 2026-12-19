@@ -20,6 +20,7 @@
     "phpunit/phpunit": "^12.5"
   },
   "suggest": {
+    "ext-openssl": "Required to support SSL/TLS encryption (wss://)",
     "ext-zlib": "Required to support permessage-deflate WebSocket compression"
   },
   "autoload": {
