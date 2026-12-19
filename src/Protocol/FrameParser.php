@@ -27,13 +27,14 @@ class FrameParser
     /**
      * Attempts to parse single frame from connection read buffer.
      * @param Connection $connection Connection stream wrapper.
+     * @param bool $allowCompression Whether RSV1 compression bit is allowed.
      * @return Frame|null Returns parsed frame instance or **NULL** if buffer lacks bytes for complete frame.
      * @throws ProtocolException In case frame format violates protocol.
      * @see https://datatracker.ietf.org/doc/html/rfc6455#section-6.2
      */
-    public function parse(Connection $connection): ?Frame
+    public function parse(Connection $connection, bool $allowCompression = false): ?Frame
     {
-        $header = $this->parseHeader($connection);
+        $header = $this->parseHeader($connection, $allowCompression);
         if ($header === null) {
             return null;
         }
@@ -61,16 +62,17 @@ class FrameParser
         }
 
         $connection->discardReadData($totalFrameLength);
-        return new Frame($header->isFinal, $header->opcode, $payload);
+        return new Frame($header->isFinal, $header->opcode, $payload, $header->isCompressed);
     }
 
     /**
      * Parses frame header by reading minimal required bytes.
      * @param Connection $connection Connection stream wrapper.
+     * @param bool $allowCompression Whether RSV1 compression bit is allowed.
      * @return FrameHeader|null Returns parsed frame header instance or **NULL** if buffer lacks bytes for header metadata.
      * @throws ProtocolException In case header validation rules are violated.
      */
-    private function parseHeader(Connection $connection): ?FrameHeader
+    private function parseHeader(Connection $connection, bool $allowCompression): ?FrameHeader
     {
         $headerLength = 2;
 
@@ -86,9 +88,15 @@ class FrameParser
             throw new ProtocolException("Failed to unpack frame header metadata", CloseCode::PROTOCOL_ERROR->value);
         }
 
-        // RSV1, RSV2, RSV3 (1 bit each) must be 0 unless an extension is negotiated
-        if (($bytes[1] & 0b01110000) !== 0) {
-            throw new ProtocolException("Reserved bits must be zero", CloseCode::PROTOCOL_ERROR->value);
+        // RSV2 and RSV3 must always be 0
+        if (($bytes[1] & 0b00110000) !== 0) {
+            throw new ProtocolException("Reserved bits RSV2 and RSV3 must be zero", CloseCode::PROTOCOL_ERROR->value);
+        }
+
+        // RSV1 (Per-Message Compressed bit)
+        $isCompressed = (bool)($bytes[1] & 0b01000000);
+        if ($isCompressed && !$allowCompression) {
+            throw new ProtocolException("Reserved bit RSV1 must be zero when compression is not negotiated", CloseCode::PROTOCOL_ERROR->value);
         }
 
         // FIN (1 bit)
@@ -99,6 +107,10 @@ class FrameParser
             $opcode = Opcode::from($bytes[1] & 0b00001111);
         } catch (\Error) {
             throw new ProtocolException("Invalid opcode", CloseCode::PROTOCOL_ERROR->value);
+        }
+
+        if ($isCompressed && ($opcode->isControl() || $opcode === Opcode::CONTINUATION)) {
+            throw new ProtocolException("RSV1 must not be set on control or continuation frames", CloseCode::PROTOCOL_ERROR->value);
         }
 
         // Mask (1 bit)
@@ -162,7 +174,7 @@ class FrameParser
             }
         }
 
-        return new FrameHeader($isFinal, $opcode, $isMasked, $dataLength, $headerLength);
+        return new FrameHeader($isFinal, $opcode, $isMasked, $dataLength, $headerLength, $isCompressed);
     }
 
     /**

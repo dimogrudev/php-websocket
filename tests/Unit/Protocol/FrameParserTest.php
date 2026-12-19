@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace WebSocket\Test\Unit\Protocol;
 
 use PHPUnit\Framework\Attributes\DataProvider;
+use PHPUnit\Framework\Attributes\RequiresPhpExtension;
 use PHPUnit\Framework\TestCase;
 use WebSocket\Infrastructure\Connection;
 use WebSocket\Protocol\Exception\ProtocolException;
@@ -165,7 +166,7 @@ class FrameParserTest extends TestCase
             ],
             'reserved bits set'         => [
                 self::buildTestFrame(0b11000000 | Opcode::TEXT->value, 0, $mask, null),
-                'Reserved bits must be zero',
+                'Reserved bit RSV1 must be zero',
                 CloseCode::PROTOCOL_ERROR->value,
             ],
             'fragmented control frame'  => [
@@ -196,5 +197,53 @@ class FrameParserTest extends TestCase
         $this->expectExceptionCode($expectedCode);
 
         $this->parser->parse($connection);
+    }
+
+    /////////////////////////////////
+
+    #[RequiresPhpExtension('zlib')]
+    public function testParseCompressedFrameWhenCompressionAllowed(): void
+    {
+        $mask = "\x11\x22\x33\x44";
+        $rawPayload = 'Compressed payload data';
+        // FIN (1) + RSV1 (1) + TEXT (0x1) = 0b11000001
+        $bytes = self::buildTestFrame(0b11000001, strlen($rawPayload), $mask, $rawPayload);
+
+        $connection = $this->createConnectionWithData($bytes);
+        $frame = $this->parser->parse($connection, allowCompression: true);
+
+        $this->assertInstanceOf(Frame::class, $frame);
+        $this->assertTrue($frame->isFinal);
+        $this->assertTrue($frame->isCompressed);
+        $this->assertSame(Opcode::TEXT, $frame->opcode);
+        $this->assertSame($rawPayload, $frame->payload);
+    }
+
+    public function testParseRejectsCompressedContinuationFrame(): void
+    {
+        $mask = "\x11\x22\x33\x44";
+        // FIN (1) + RSV1 (1) + CONTINUATION (0x0) = 0b11000000
+        $bytes = self::buildTestFrame(0b11000000, 4, $mask, 'data');
+        $connection = $this->createConnectionWithData($bytes);
+
+        $this->expectException(ProtocolException::class);
+        $this->expectExceptionMessage('RSV1 must not be set on control or continuation frames');
+        $this->expectExceptionCode(CloseCode::PROTOCOL_ERROR->value);
+
+        $this->parser->parse($connection, allowCompression: true);
+    }
+
+    public function testParseRejectsCompressedControlFrame(): void
+    {
+        $mask = "\x11\x22\x33\x44";
+        // FIN (1) + RSV1 (1) + PING (0x9) = 0b11001001
+        $bytes = self::buildTestFrame(0b11001001, 0, $mask, null);
+        $connection = $this->createConnectionWithData($bytes);
+
+        $this->expectException(ProtocolException::class);
+        $this->expectExceptionMessage('RSV1 must not be set on control or continuation frames');
+        $this->expectExceptionCode(CloseCode::PROTOCOL_ERROR->value);
+
+        $this->parser->parse($connection, allowCompression: true);
     }
 }

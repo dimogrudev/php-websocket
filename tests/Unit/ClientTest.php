@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace WebSocket\Test\Unit;
 
 use PHPUnit\Framework\Attributes\DataProvider;
+use PHPUnit\Framework\Attributes\RequiresPhpExtension;
 use PHPUnit\Framework\TestCase;
 use WebSocket\Client;
 use WebSocket\Domain\Message;
@@ -386,5 +387,85 @@ class ClientTest extends TestCase
 
         $this->assertSame($expectedResult, $result);
         $this->assertSame($expectedResult, $this->client->isConnected);
+    }
+
+    /////////////////////////////////
+
+    #[RequiresPhpExtension('zlib')]
+    public function testPerformHandshakeNegotiatesCompression(): void
+    {
+        $secKey = base64_encode(random_bytes(16));
+        $offer = 'permessage-deflate; client_max_window_bits; server_no_context_takeover';
+
+        $this->client->performHandshake(
+            $secKey,
+            extensionsHeader: $offer,
+            allowCompression: true,
+            compressionLevel: 6,
+            compressionMinLength: 64
+        );
+        $this->client->push();
+
+        rewind($this->stream);
+        $responseHeaders = fread($this->stream, 8192);
+
+        $this->assertStringContainsString(
+            "Sec-WebSocket-Extensions: permessage-deflate; server_no_context_takeover\r\n",
+            $responseHeaders
+        );
+    }
+
+    #[RequiresPhpExtension('zlib')]
+    public function testPerformHandshakeIgnoresUnsupportedCompressionParams(): void
+    {
+        $secKey = base64_encode(random_bytes(16));
+        $offer = 'permessage-deflate; unknown_extension_param=123';
+
+        $this->client->performHandshake(
+            $secKey,
+            extensionsHeader: $offer,
+            allowCompression: true
+        );
+        $this->client->push();
+
+        rewind($this->stream);
+        $responseHeaders = fread($this->stream, 8192);
+
+        $this->assertStringNotContainsString('Sec-WebSocket-Extensions:', $responseHeaders);
+    }
+
+    #[RequiresPhpExtension('zlib')]
+    public function testSendRespectsCompressionMinLengthThreshold(): void
+    {
+        $secKey = base64_encode(random_bytes(16));
+        $this->client->performHandshake(
+            $secKey,
+            extensionsHeader: 'permessage-deflate',
+            allowCompression: true,
+            compressionMinLength: 100
+        );
+        $this->client->push();
+
+        ftruncate($this->stream, 0);
+        rewind($this->stream);
+
+        $shortMessage = 'Short message';
+        $this->client->send($shortMessage);
+        $this->client->push();
+
+        rewind($this->stream);
+        $shortFrame = fread($this->stream, 8192);
+        $this->assertSame(0, ord($shortFrame[0]) & 0b01000000);
+
+        ftruncate($this->stream, 0);
+        rewind($this->stream);
+
+        $longMessage = str_repeat('Long message payload! ', 10);
+        $this->client->send($longMessage);
+        $this->client->push();
+
+        rewind($this->stream);
+        $longFrame = fread($this->stream, 8192);
+        $this->assertSame(0b01000000, ord($longFrame[0]) & 0b01000000);
     }
 }

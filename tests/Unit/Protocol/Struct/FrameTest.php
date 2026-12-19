@@ -87,4 +87,26 @@ class FrameTest extends TestCase
         $this->assertSame(pack('C', 1), $encoded[1]);
         $this->assertSame('0', substr($encoded, 2));
     }
+
+    public function testEncodeCompressedFrameSetsRsv1Bit(): void
+    {
+        $payload = 'Compressed payload';
+
+        $frame = new Frame(isFinal: true, opcode: Opcode::TEXT, payload: $payload, isCompressed: true);
+        $encoded = $frame->encode();
+
+        $this->assertTrue($frame->isCompressed);
+        // FIN (0x80) | RSV1 (0x40) | TEXT (0x01) = 0xC1
+        $this->assertSame(pack('C', 0b11000001), $encoded[0]);
+        $this->assertSame($payload, substr($encoded, 2));
+    }
+
+    public function testControlFrameCannotBeCompressed(): void
+    {
+        $this->expectException(ProtocolException::class);
+        $this->expectExceptionMessage('Control frames must not be compressed');
+        $this->expectExceptionCode(CloseCode::PROTOCOL_ERROR->value);
+
+        new Frame(isFinal: true, opcode: Opcode::PING, payload: 'ping', isCompressed: true);
+    }
 }

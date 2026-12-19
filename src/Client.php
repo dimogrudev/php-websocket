@@ -11,6 +11,7 @@ use WebSocket\Infrastructure\Connection;
 use WebSocket\Infrastructure\Http\HandshakeParser;
 use WebSocket\Infrastructure\Http\Registry\ClientError;
 use WebSocket\Infrastructure\Http\Registry\Redirection;
+use WebSocket\Protocol\Compression\DeflateContext;
 use WebSocket\Protocol\Exception\ProtocolException;
 use WebSocket\Protocol\FrameParser;
 use WebSocket\Protocol\MessageBuilder;
@@ -64,6 +65,11 @@ class Client implements ClientInterface
     /** @var bool $isRequestDenied Whether request is denied by server. */
     private(set) bool $isRequestDenied      = false;
 
+    /** @var DeflateContext|null $deflateContext Per-message deflate context handler. */
+    private ?DeflateContext $deflateContext = null;
+    /** @var int $compressionMinLength Minimum payload size (in bytes) required to trigger compression. */
+    private int $compressionMinLength = 128;
+
     /** @var Frame $pingFrame Ping frame sent to client. */
     private Frame $pingFrame;
     /** @var Frame $closeFrame Close frame sent to client. */
@@ -82,15 +88,17 @@ class Client implements ClientInterface
      * @param Connection $connection Connection stream wrapper.
      * @param string $ipAddr Client IP address.
      * @param int $maxFrameBufferSize Maximum size of fragmentation buffer.
+     * @param int $maxMessageLength Maximum allowed size of assembled message payload (in bytes).
      */
     public function __construct(
         private readonly HandshakeParser $handshakeParser,
         private readonly FrameParser $frameParser,
         private readonly Connection $connection,
         public readonly string $ipAddr,
-        int $maxFrameBufferSize = 8
+        int $maxFrameBufferSize = 8,
+        int $maxMessageLength = 8192
     ) {
-        $this->messageBuilder = new MessageBuilder($maxFrameBufferSize);
+        $this->messageBuilder = new MessageBuilder($maxFrameBufferSize, $maxMessageLength);
         $this->connectedAt = $this->getCurrentTime();
     }
 
@@ -238,22 +246,122 @@ class Client implements ClientInterface
     /**
      * Tries to perform handshake with the client.
      * @param string $secKey Security key.
+     * @param string|null $extensionsHeader Client Sec-WebSocket-Extensions header value.
+     * @param bool $allowCompression Whether permessage-deflate extension is enabled on server.
+     * @param int $compressionLevel Compression level (-1..9).
+     * @param int $compressionMinLength Minimum payload size (in bytes) required to trigger compression.
      * @return void
      */
-    public function performHandshake(string $secKey): void
-    {
+    public function performHandshake(
+        string $secKey,
+        ?string $extensionsHeader = null,
+        bool $allowCompression = false,
+        int $compressionLevel = -1,
+        int $compressionMinLength = 128
+    ): void {
         if (!$this->isHandshakePerformed && !$this->isRequestDenied) {
             $secAccept = base64_encode(
                 pack('H*', sha1($secKey . self::WEBSOCKET_GUID))
             );
+
             $upgrade = "HTTP/1.1 101 Switching Protocols\r\n" .
                 "Upgrade: websocket\r\n" .
                 "Connection: Upgrade\r\n" .
-                "Sec-WebSocket-Accept: $secAccept\r\n\r\n";
+                "Sec-WebSocket-Accept: $secAccept\r\n";
+
+            if ($allowCompression && $extensionsHeader !== null) {
+                $this->deflateContext = $this->negotiateCompression($extensionsHeader, $compressionLevel);
+                if ($this->deflateContext !== null) {
+                    $this->compressionMinLength = $compressionMinLength;
+                    $upgrade .= "Sec-WebSocket-Extensions: {$this->deflateContext->getResponseHeader()}\r\n";
+                }
+            }
+
+            $upgrade .= "\r\n";
 
             $this->sendHeader($upgrade, finish: false);
             $this->isHandshakePerformed = true;
         }
+    }
+
+    /**
+     * Parses Sec-WebSocket-Extensions header and negotiates permessage-deflate parameters.
+     * @param string $header Raw Sec-WebSocket-Extensions header value.
+     * @param int $level Compression level (-1..9).
+     * @return DeflateContext|null Returns configured deflate context instance or **NULL** if offer is unsupported.
+     */
+    private function negotiateCompression(string $header, int $level): ?DeflateContext
+    {
+        $offers = explode(',', $header);
+
+        foreach ($offers as $offer) {
+            $parts = array_map('trim', explode(';', trim($offer)));
+            if (strtolower($parts[0]) !== 'permessage-deflate') {
+                continue;
+            }
+
+            $serverNoContext = false;
+            $clientNoContext = false;
+            $serverMaxWindowBits = 15;
+            $validOffer = true;
+
+            for ($i = 1; $i < count($parts); $i++) {
+                if ($parts[$i] === '') {
+                    continue;
+                }
+
+                $param = explode('=', $parts[$i], 2);
+                $name = strtolower(trim($param[0]));
+                $value = isset($param[1]) ? trim($param[1], " \t\"") : null;
+
+                switch ($name) {
+                    case 'server_no_context_takeover':
+                        if ($value !== null) {
+                            $validOffer = false;
+                        }
+                        $serverNoContext = true;
+                        break;
+
+                    case 'client_no_context_takeover':
+                        if ($value !== null) {
+                            $validOffer = false;
+                        }
+                        $clientNoContext = true;
+                        break;
+
+                    case 'server_max_window_bits':
+                        if ($value === null || !ctype_digit($value)) {
+                            $validOffer = false;
+                            break;
+                        }
+                        $bits = (int)$value;
+                        if ($bits < 8 || $bits > 15) {
+                            $validOffer = false;
+                            break;
+                        }
+                        $serverMaxWindowBits = $bits;
+                        break;
+
+                    case 'client_max_window_bits':
+                        if ($value !== null) {
+                            if (!ctype_digit($value) || (int)$value < 8 || (int)$value > 15) {
+                                $validOffer = false;
+                            }
+                        }
+                        break;
+
+                    default:
+                        $validOffer = false;
+                        break;
+                }
+            }
+
+            if ($validOffer) {
+                return new DeflateContext($serverNoContext, $clientNoContext, $serverMaxWindowBits, $level);
+            }
+        }
+
+        return null;
     }
 
     /**
@@ -328,8 +436,10 @@ class Client implements ClientInterface
      */
     public function handleIncomingData(): ?Message
     {
+        $allowCompression = $this->deflateContext !== null;
+
         try {
-            while ($frame = $this->frameParser->parse($this->connection)) {
+            while ($frame = $this->frameParser->parse($this->connection, $allowCompression)) {
                 if ($frame->opcode->isControl()) {
                     if ($this->handleControlFrame($frame)) {
                         continue;
@@ -337,7 +447,7 @@ class Client implements ClientInterface
                     return null;
                 }
 
-                if ($message = $this->messageBuilder->pushFrame($frame)) {
+                if ($message = $this->messageBuilder->pushFrame($frame, $this->deflateContext)) {
                     return $message;
                 }
             }
@@ -428,7 +538,19 @@ class Client implements ClientInterface
     private function sendMessage(Message $message): void
     {
         $opcode = $message->isBinary ? Opcode::BINARY : Opcode::TEXT;
-        $frame = new Frame(true, $opcode, $message->payload);
+        $payload = $message->payload;
+        $isCompressed = false;
+
+        if (
+            $this->deflateContext !== null
+            && $payload !== ''
+            && strlen($payload) >= $this->compressionMinLength
+        ) {
+            $payload = $this->deflateContext->compress($payload);
+            $isCompressed = true;
+        }
+
+        $frame = new Frame(true, $opcode, $payload, $isCompressed);
 
         $this->connection->sendRaw(
             $frame->encode()
