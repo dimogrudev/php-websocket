@@ -719,6 +719,39 @@ class ServerTest extends TestCase
 
     /////////////////////////////////
 
+    #[RequiresPhpExtension('openssl')]
+    public function testEncryptionThrowsWhenCertificatePathsAreMissing(): void
+    {
+        $this->expectException(\Exception::class);
+        $this->expectExceptionMessage('You must provide SSL/TLS certificate files to enable encryption');
+
+        $this->server->encryption(true);
+    }
+
+    public function testEncryptionThrowsWhenOpenSslExtensionIsMissing(): void
+    {
+        if (extension_loaded('openssl')) {
+            $this->markTestSkipped('The openssl extension is loaded.');
+        }
+
+        $this->expectException(\RuntimeException::class);
+        $this->expectExceptionMessage("The 'openssl' PHP extension is required to enable SSL/TLS encryption");
+
+        $this->server->encryption(true, 'path/to/cert.crt', 'path/to/cert.key');
+    }
+
+    public function testEncryptionThrowsWhenServerIsAlreadyInitialized(): void
+    {
+        $this->startServer();
+
+        $this->expectException(\Exception::class);
+        $this->expectExceptionMessage('Websocket server is already initialized');
+
+        $this->server->encryption(false);
+    }
+
+    /////////////////////////////////
+
     #[RequiresPhpExtension('zlib')]
     public function testCompressedMessageEndToEnd(): void
     {
