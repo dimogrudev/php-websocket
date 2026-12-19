@@ -17,6 +17,7 @@ readonly class FrameHeader
      * @param bool $isMasked Whether the payload data is masked.
      * @param int $dataLength Length of the payload data (in bytes).
      * @param int $headerLength Length of the frame header (in bytes).
+     * @param bool $isCompressed Whether the frame payload is compressed (RSV1 bit).
      */
     public function __construct(
         public bool $isFinal,
@@ -24,5 +25,6 @@ readonly class FrameHeader
         public bool $isMasked,
         public int $dataLength,
         public int $headerLength,
+        public bool $isCompressed = false,
     ) {}
 }

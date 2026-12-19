@@ -165,7 +165,7 @@ class FrameParserTest extends TestCase
             ],
             'reserved bits set'         => [
                 self::buildTestFrame(0b11000000 | Opcode::TEXT->value, 0, $mask, null),
-                'Reserved bits must be zero',
+                'Reserved bit RSV1 must be zero',
                 CloseCode::PROTOCOL_ERROR->value,
             ],
             'fragmented control frame'  => [

@@ -54,6 +54,13 @@ class Server
         }
     }
 
+    /** @var bool $isCompressionEnabled Whether permessage-deflate compression is enabled. */
+    private bool $isCompressionEnabled = false;
+    /** @var int $compressionLevel Compression level (-1..9). */
+    private int $compressionLevel = -1;
+    /** @var int $compressionMinLength Minimum payload size (in bytes) required to trigger compression. */
+    private int $compressionMinLength = 128;
+
     /** @var array<int, Client> $clients All current clients. */
     private array $clients              = [];
     /** @var int $online Number of clients online. */
@@ -110,12 +117,15 @@ class Server
      */
     protected function createClient(Connection $connection, string $ipAddr): Client
     {
+        $maxMessageLength = $this->maxFrameBufferSize * ($this->maxChunksPerFrame * $this->maxChunkLength);
+
         return new Client(
             $this->handshakeParser,
             $this->frameParser,
             $connection,
             $ipAddr,
-            $this->maxFrameBufferSize
+            $this->maxFrameBufferSize,
+            $maxMessageLength
         );
     }
 
@@ -144,6 +154,37 @@ class Server
             ]]);
         } else {
             $this->sslContext = null;
+        }
+    }
+
+    /**
+     * Toggles permessage-deflate compression (RFC 7692).
+     * @param bool $isEnabled **TRUE** to enable, **FALSE** to disable.
+     * @param int $level Compression level (-1 for default, 0 for no compression, 1..9 for fastest..best).
+     * @param int $minLength Minimum payload size (in bytes) to trigger compression (0 to compress all non-empty messages).
+     * @return void
+     */
+    public function compression(bool $isEnabled, int $level = -1, int $minLength = 128): void
+    {
+        if (isset($this->stream)) {
+            throw new \Exception("Websocket server is already initialized");
+        }
+        if ($isEnabled) {
+            if (!function_exists('deflate_init') || !function_exists('inflate_init')) {
+                throw new \RuntimeException("The 'zlib' PHP extension is required to enable WebSocket compression");
+            }
+            if ($level < -1 || $level > 9) {
+                throw new \InvalidArgumentException("Compression level must be between -1 and 9");
+            }
+            if ($minLength < 0) {
+                throw new \InvalidArgumentException("Minimum compression length must be greater than or equal to 0");
+            }
+
+            $this->isCompressionEnabled = true;
+            $this->compressionLevel = $level;
+            $this->compressionMinLength = $minLength;
+        } else {
+            $this->isCompressionEnabled = false;
         }
     }
 
@@ -420,7 +461,13 @@ class Server
                     $this->online++;
                     $client->acceptRequest();
 
-                    $client->performHandshake($secKey);
+                    $client->performHandshake(
+                        $secKey,
+                        $request->header('sec-websocket-extensions'),
+                        $this->isCompressionEnabled,
+                        $this->compressionLevel,
+                        $this->compressionMinLength
+                    );
                     $this->triggerCallback(Event::CLIENT_CONNECT, [$client]);
                 } else {
                     $client->error(ClientError::FORBIDDEN);

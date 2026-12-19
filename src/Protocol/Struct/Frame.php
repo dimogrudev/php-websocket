@@ -18,15 +18,20 @@ readonly class Frame
      * @param bool $isFinal Indicates if this is the final fragment.
      * @param Opcode $opcode Frame opcode.
      * @param string|null $payload Frame data.
+     * @param bool $isCompressed Whether the frame payload is compressed (RSV1 bit).
      */
     public function __construct(
         public bool $isFinal,
         public Opcode $opcode,
-        public ?string $payload = null
+        public ?string $payload = null,
+        public bool $isCompressed = false
     ) {
         if ($opcode->isControl()) {
             if (!$isFinal) {
                 throw new ProtocolException("Control frames must not be fragmented", CloseCode::PROTOCOL_ERROR->value);
+            }
+            if ($isCompressed) {
+                throw new ProtocolException("Control frames must not be compressed", CloseCode::PROTOCOL_ERROR->value);
             }
 
             $frameLength = $payload !== null ? strlen($payload) : 0;
@@ -53,7 +58,11 @@ readonly class Frame
     public function encode(): string
     {
         // FIN (1 bit) + RSV1, RSV2, RSV3 (1 bit each) + Opcode (4 bits)
-        $header = pack('C', ($this->isFinal ? 0b10000000 : 0b00000000) | $this->opcode->value);
+        $firstByte = ($this->isFinal ? 0b10000000 : 0b00000000)
+            | ($this->isCompressed ? 0b01000000 : 0b00000000)
+            | $this->opcode->value;
+
+        $header = pack('C', $firstByte);
         // Payload length
         $payloadLength = $this->payload !== null ? strlen($this->payload) : 0;
 
