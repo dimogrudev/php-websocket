@@ -6,6 +6,7 @@ namespace WebSocket\Protocol\Registry;
 
 /**
  * Represents registry for close status codes.
+ *
  * @see https://datatracker.ietf.org/doc/html/rfc6455#section-11.7
  */
 enum CloseCode: int
@@ -21,6 +22,7 @@ enum CloseCode: int
 
     /**
      * Gets status code description.
+     *
      * @return string Returns status code description.
      */
     public function getDescription(): string

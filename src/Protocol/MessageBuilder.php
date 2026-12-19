@@ -30,6 +30,7 @@ class MessageBuilder
 
     /**
      * Reconstructs data message by buffering incoming frames.
+     *
      * @param Frame $frame Incoming data or continuation frame.
      * @param DeflateContext|null $deflateContext Compression context for decompressing compressed messages.
      * @return Message|null Returns data message instance if final frame received or **NULL** otherwise.
@@ -60,6 +61,7 @@ class MessageBuilder
 
     /**
      * Assembles data message from buffered frames.
+     *
      * @param DeflateContext|null $deflateContext Compression context for decompressing compressed messages.
      * @return Message Returns assembled binary or textual data message.
      * @throws ProtocolException In case decompression fails or text payload contains invalid UTF-8 sequences.
@@ -96,7 +98,6 @@ class MessageBuilder
 
     /**
      * Clears buffer.
-     * @return void
      */
     public function clear(): void
     {

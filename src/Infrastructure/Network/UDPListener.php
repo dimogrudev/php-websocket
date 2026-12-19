@@ -27,7 +27,6 @@ class UDPListener
 
     /**
      * Starts UDP listener.
-     * @return void
      */
     public function start(): void
     {
@@ -50,7 +49,6 @@ class UDPListener
 
     /**
      * Stops UDP listener.
-     * @return void
      */
     public function stop(): void
     {
@@ -66,6 +64,7 @@ class UDPListener
 
     /**
      * Gets actual socket name assigned by the OS.
+     *
      * @return string|null Returns socket name string if UDP listener is initialized or **NULL** otherwise.
      */
     public function getSocketName(): ?string
@@ -79,6 +78,7 @@ class UDPListener
 
     /**
      * Processes incoming data if the triggered stream matches this listener's socket.
+     *
      * @param resource $activeStream Stream resource marked as readable.
      * @return bool Returns **TRUE** if this listener handled the active stream or **FALSE** otherwise.
      */
@@ -106,6 +106,7 @@ class UDPListener
 
     /**
      * Sends raw packet response to specified network peer.
+     *
      * @param string $peer Remote client endpoint (IP:port).
      * @param string $packet Raw data payload to send.
      * @return int|bool Returns number of bytes sent or **FALSE** on failure.

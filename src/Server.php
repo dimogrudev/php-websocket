@@ -102,6 +102,7 @@ class Server
 
     /**
      * Gets current timestamp.
+     *
      * @return float Returns current timestamp with microseconds.
      */
     protected function getCurrentTime(): float
@@ -111,6 +112,7 @@ class Server
 
     /**
      * Creates client instance.
+     *
      * @param Connection $connection Connection stream wrapper.
      * @param string $ipAddr Client IP address.
      * @return Client Returns configured client instance.
@@ -131,10 +133,10 @@ class Server
 
     /**
      * Toggles SSL/TLS encryption.
+     *
      * @param bool $isEnabled **TRUE** to enable, **FALSE** to disable.
      * @param string|null $crtPath Path to **.crt** certificate file.
      * @param string|null $keyPath Path to **.key** certificate file.
-     * @return void
      * @throws \Exception If server is already initialized or certificate files are missing.
      * @throws \RuntimeException If 'openssl' extension is not available.
      */
@@ -164,10 +166,10 @@ class Server
 
     /**
      * Toggles permessage-deflate compression (RFC 7692).
+     *
      * @param bool $isEnabled **TRUE** to enable, **FALSE** to disable.
      * @param int $level Compression level (-1 for default, 0 for no compression, 1..9 for fastest..best).
      * @param int $minLength Minimum payload size (in bytes) to trigger compression (0 to compress all non-empty messages).
-     * @return void
      * @throws \Exception If server is already initialized.
      * @throws \RuntimeException If 'zlib' extension is not available.
      * @throws \InvalidArgumentException If compression level or minimum length is out of valid range.
@@ -198,7 +200,6 @@ class Server
 
     /**
      * Starts server.
-     * @return void
      */
     public function start(): void
     {
@@ -219,8 +220,8 @@ class Server
 
     /**
      * Initializes server using provided stream resource.
+     *
      * @param resource $stream Stream resource.
-     * @return void
      */
     public function setup(mixed $stream): void
     {
@@ -243,7 +244,6 @@ class Server
 
     /**
      * Stops server.
-     * @return void
      */
     public function stop(): void
     {
@@ -252,7 +252,6 @@ class Server
 
     /**
      * Resets server internal state and parameters to their default values.
-     * @return void
      */
     public function reset(): void
     {
@@ -267,7 +266,6 @@ class Server
 
     /**
      * Executes single iteration of server's event loop.
-     * @return void
      */
     public function tick(): void
     {
@@ -323,6 +321,7 @@ class Server
 
     /**
      * Gets actual socket name (IP and port) for the server or a specific stream.
+     *
      * @param resource|null $stream Explicit stream resource to check (optional).
      * @return string|null Returns socket name string or **NULL** on failure.
      */
@@ -341,6 +340,7 @@ class Server
 
     /**
      * Creates server socket stream.
+     *
      * @return resource Returns stream resource.
      */
     private function createServerStream(): mixed
@@ -359,7 +359,6 @@ class Server
 
     /**
      * Shuts down server.
-     * @return void
      */
     private function shutdown(): void
     {
@@ -374,7 +373,6 @@ class Server
 
     /**
      * Closes all active client connections and shuts down server socket stream.
-     * @return void
      */
     private function closeConnections(): void
     {
@@ -401,8 +399,8 @@ class Server
 
     /**
      * Shuts down socket stream.
+     *
      * @param resource $stream Stream resource.
-     * @return void
      */
     private function closeStream(mixed $stream): void
     {
@@ -412,6 +410,7 @@ class Server
 
     /**
      * Accepts incoming stream.
+     *
      * @return bool Returns **TRUE** on success or **FALSE** otherwise.
      */
     private function acceptIncomingStream(): bool
@@ -448,8 +447,8 @@ class Server
 
     /**
      * Processes client's state and incoming data.
+     *
      * @param Client $client Client instance.
-     * @return void
      */
     private function processClient(Client $client): void
     {
@@ -490,8 +489,8 @@ class Server
 
     /**
      * Removes disconnected client.
+     *
      * @param Client $client Client instance.
-     * @return void
      */
     private function removeClient(Client $client): void
     {
@@ -505,6 +504,7 @@ class Server
 
     /**
      * Gets all active streams, including server stream.
+     *
      * @return array<int, resource> Returns active streams.
      */
     private function getReadableStreams(): array
@@ -531,6 +531,7 @@ class Server
 
     /**
      * Gets all streams that have pending data in their write buffers.
+     *
      * @return array<int, resource> Returns streams ready for a write operation.
      */
     private function getWritableStreams(): array
@@ -548,6 +549,7 @@ class Server
 
     /**
      * Gets all clients connected to server.
+     *
      * @return array<int, Client> Returns connected clients.
      */
     public function getClients(): array
@@ -567,6 +569,7 @@ class Server
 
     /**
      * Creates server timer.
+     *
      * @param (\Closure(): void) $function Callback function.
      * @param int $delay Timer delay (in milliseconds).
      * @param bool $isPeriodic Whether timer repeats.
@@ -582,8 +585,8 @@ class Server
 
     /**
      * Cancels server timer.
+     *
      * @param int $timerId Timer ID.
-     * @return void
      */
     public function clearTimer(int $timerId): void
     {
@@ -594,7 +597,6 @@ class Server
 
     /**
      * Checks server timers.
-     * @return void
      */
     private function checkTimers(): void
     {
@@ -611,7 +613,6 @@ class Server
 
     /**
      * Create internal timers.
-     * @return void
      */
     private function setInternalTimers(): void
     {
@@ -638,6 +639,7 @@ class Server
 
     /**
      * Registers UDP listener.
+     *
      * @param string $host Host to listen on.
      * @param int $port Port to listen on.
      * @param (\Closure(DatagramInterface): void) $function Callback executed when valid packet is received.
@@ -663,8 +665,8 @@ class Server
 
     /**
      * Unregisters UDP listener.
+     *
      * @param int $listenerId UDP listener ID.
-     * @return void
      */
     public function closeUdp(int $listenerId): void
     {
@@ -683,6 +685,7 @@ class Server
 
     /**
      * Gets local socket name for specific registered UDP listener.
+     *
      * @param int $listenerId UDP listener ID.
      * @return string|null Returns socket name string if UDP listener is initialized or **NULL** otherwise.
      */
@@ -696,6 +699,7 @@ class Server
 
     /**
      * Checks if stream belongs to any registered UDP listener and handles it.
+     *
      * @param resource $stream Stream resource to check.
      * @return bool Returns **TRUE** if UDP listener handled the stream or **FALSE** otherwise.
      */
@@ -712,7 +716,6 @@ class Server
 
     /**
      * Starts all registered UDP listeners.
-     * @return void
      */
     private function startAllUdpListeners(): void
     {
@@ -730,7 +733,6 @@ class Server
 
     /**
      * Stops all registered UDP listeners.
-     * @return void
      */
     private function stopAllUdpListeners(): void
     {
@@ -745,9 +747,9 @@ class Server
 
     /**
      * Registers server callback.
+     *
      * @param Event $event Callback event.
      * @param \Closure|null $function Callback function or **NULL** to delete callback.
-     * @return void
      */
     private function on(Event $event, ?\Closure $function): void
     {
@@ -760,6 +762,7 @@ class Server
 
     /**
      * Triggers server callback.
+     *
      * @param Event $event Callback event.
      * @param array $args Callback arguments.
      * @return string|float|int|bool Returns callback result.
@@ -775,8 +778,8 @@ class Server
 
     /**
      * Registers server callback triggered on server start.
+     *
      * @param (\Closure(): void)|null $function Callback function.
-     * @return void
      */
     public function onServerStart(?\Closure $function): void
     {
@@ -785,8 +788,8 @@ class Server
 
     /**
      * Registers server callback triggered on server stop.
+     *
      * @param (\Closure(): void)|null $function Callback function.
-     * @return void
      */
     public function onServerStop(?\Closure $function): void
     {
@@ -795,8 +798,8 @@ class Server
 
     /**
      * Registers server callback triggered on handshake request.
+     *
      * @param (\Closure(ClientInterface, RequestInterface): bool)|null $function Callback function.
-     * @return void
      */
     public function onHandshake(?\Closure $function): void
     {
@@ -805,8 +808,8 @@ class Server
 
     /**
      * Registers server callback triggered on client connect.
+     *
      * @param (\Closure(ClientInterface): void)|null $function Callback function.
-     * @return void
      */
     public function onClientConnect(?\Closure $function): void
     {
@@ -815,8 +818,8 @@ class Server
 
     /**
      * Registers server callback triggered on client disconnect.
+     *
      * @param (\Closure(ClientInterface): void)|null $function Callback function.
-     * @return void
      */
     public function onClientDisconnect(?\Closure $function): void
     {
@@ -825,8 +828,8 @@ class Server
 
     /**
      * Registers server callback triggered on message receive.
+     *
      * @param (\Closure(ClientInterface, MessageInterface): void)|null $function Callback function.
-     * @return void
      */
     public function onMessageReceive(?\Closure $function): void
     {

@@ -8,6 +8,7 @@ use RuntimeException;
 
 /**
  * Exception thrown when protocol violation occurs.
+ *
  * @see https://datatracker.ietf.org/doc/html/rfc6455#section-7.4.1
  */
 class ProtocolException extends RuntimeException

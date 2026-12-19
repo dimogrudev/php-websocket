@@ -6,6 +6,7 @@ namespace WebSocket\Infrastructure\Http\Registry;
 
 /**
  * Represents redirection message registry.
+ *
  * @see https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Status#redirection_messages
  */
 enum Redirection: int
@@ -16,6 +17,7 @@ enum Redirection: int
 
     /**
      * Gets status name.
+     *
      * @return string Returns status name.
      */
     public function getStatus(): string

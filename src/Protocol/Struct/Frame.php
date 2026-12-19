@@ -10,6 +10,7 @@ use WebSocket\Protocol\Registry\Opcode;
 
 /**
  * Represents frame value object.
+ *
  * @see https://datatracker.ietf.org/doc/html/rfc6455#section-5
  */
 readonly class Frame
@@ -52,6 +53,7 @@ readonly class Frame
 
     /**
      * Encodes frame for further sending.
+     *
      * @return string Encoded data.
      * @see https://datatracker.ietf.org/doc/html/rfc6455#section-6.1
      */

@@ -13,6 +13,7 @@ use WebSocket\Protocol\Struct\FrameHeader;
 
 /**
  * Represents frame parser service.
+ *
  * @see https://datatracker.ietf.org/doc/html/rfc6455#section-5
  */
 class FrameParser
@@ -26,6 +27,7 @@ class FrameParser
 
     /**
      * Attempts to parse single frame from connection read buffer.
+     *
      * @param Connection $connection Connection stream wrapper.
      * @param bool $allowCompression Whether RSV1 compression bit is allowed.
      * @return Frame|null Returns parsed frame instance or **NULL** if buffer lacks bytes for complete frame.
@@ -67,6 +69,7 @@ class FrameParser
 
     /**
      * Parses frame header by reading minimal required bytes.
+     *
      * @param Connection $connection Connection stream wrapper.
      * @param bool $allowCompression Whether RSV1 compression bit is allowed.
      * @return FrameHeader|null Returns parsed frame header instance or **NULL** if buffer lacks bytes for header metadata.
@@ -179,6 +182,7 @@ class FrameParser
 
     /**
      * Applies XOR masking to the data.
+     *
      * @param string $data Raw data.
      * @param string $maskingKey 4-byte masking key.
      * @return string Returns unmasked data.

@@ -28,6 +28,7 @@ readonly class Request implements RequestInterface
 
     /**
      * Gets header value.
+     *
      * @param string $name Header name (case-insensitive).
      * @return string|null Returns header value or **NULL** on failure.
      */
@@ -39,6 +40,7 @@ readonly class Request implements RequestInterface
 
     /**
      * Gets query value.
+     *
      * @param string $name Query parameter (case-sensitive).
      * @return string|array|null Returns query value or **NULL** on failure.
      */
@@ -49,6 +51,7 @@ readonly class Request implements RequestInterface
 
     /**
      * Gets cookie value.
+     *
      * @param string $name Cookie name (case-sensitive).
      * @return string|null Returns cookie value or **NULL** on failure.
      */

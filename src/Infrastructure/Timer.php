@@ -31,6 +31,7 @@ class Timer
 
     /**
      * Evaluates timer state and triggers execution if delay has expired.
+     *
      * @param float|null $microtime Current timestamp with microseconds.
      * @return bool Returns **TRUE** if registered callback is executed or **FALSE** otherwise.
      */
@@ -51,8 +52,8 @@ class Timer
 
     /**
      * Executes registered callback and updates timer state.
+     *
      * @param float $microtime Current timestamp with microseconds.
-     * @return void
      */
     private function execute(float $microtime): void
     {
