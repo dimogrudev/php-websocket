@@ -8,6 +8,7 @@ Lightweight and minimalistic.
 
 * Strict adherence to [RFC 6455](https://datatracker.ietf.org/doc/html/rfc6455)
 * Automatic HTTP Upgrade handshake compliant with [RFC 9110](https://datatracker.ietf.org/doc/html/rfc9110) and [RFC 9112](https://datatracker.ietf.org/doc/html/rfc9112)
+* Per-message deflate compression support ([RFC 7692](https://datatracker.ietf.org/doc/html/rfc7692))
 * SSL/TLS encryption support
 * Binary and textual data message support, both sending and receiving
 * Transparent reassembly of incoming fragmented messages
@@ -19,6 +20,7 @@ Lightweight and minimalistic.
 ## Requirements
 
 * PHP 8.4 or higher (64-bit)
+* `ext-zlib` *(optional, required for `permessage-deflate` compression)*
 
 > [!IMPORTANT]
 > If you plan to run websockets on a shared hosting, note that most providers block ports for any third-party usage. A VPS or dedicated server is highly recommended.
@@ -68,6 +70,18 @@ $server->start();
 > [!TIP]
 > Modern browsers block non-secure WebSocket connections (`ws://`) on secure websites (`https://`).
 > For production, always use a valid SSL/TLS certificate (e.g., **Let's Encrypt**) or run the server behind a secure reverse proxy (like **Nginx**, **Caddy**, or **Traefik**) to handle SSL/TLS termination.
+
+### Compression
+
+Per-message compression ([RFC 7692](https://datatracker.ietf.org/doc/html/rfc7692)) can be enabled via `compression()` before starting the server (requires `ext-zlib`):
+
+```php
+// Enable compression with default settings (level: -1, minimum payload threshold: 128 bytes)
+$server->compression(true);
+```
+
+> [!NOTE]
+> Compression is negotiated per client during the HTTP Upgrade handshake. Clients that do not support `permessage-deflate` will seamlessly continue communicating without compression.
 
 ### UDP Networking
 
